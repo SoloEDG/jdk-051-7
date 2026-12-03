@@ -8,6 +8,8 @@ export type Command =
   | { type: 'take'; id: string }
   | { type: 'stash' }
   | { type: 'drop'; id: string }
+  | { type: 'launch' }
+  | { type: 'beach' }
   | { type: 'reset' };
 
 export function describe(command: Command): string {
@@ -30,6 +32,10 @@ export function describe(command: Command): string {
       return '在营地卸货';
     case 'drop':
       return `放下 ${command.id}`;
+    case 'launch':
+      return '把板条箱翻成筏，门楣压上筏';
+    case 'beach':
+      return '把筏收回背囊，门楣沉在当前格';
     case 'reset':
       return '重开本次探险';
   }

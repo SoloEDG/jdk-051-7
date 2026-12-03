@@ -1,4 +1,4 @@
-import type { Cell, Expedition, Point } from './types';
+import type { Cell, Expedition, Point, RaftPlace } from './types';
 
 export function keyOf(x: number, y: number): string {
   return `${x},${y}`;
@@ -8,8 +8,13 @@ export function same(a: Point, b: Point): boolean {
   return a.x === b.x && a.y === b.y;
 }
 
-export function isPoint(place: Point | string): place is Point {
-  return typeof place === 'object' && place !== null && 'x' in place && 'y' in place;
+export function isPoint(place: Point | RaftPlace | string): place is Point {
+  return typeof place === 'object' && place !== null && 'x' in place && 'y' in place && !('raft' in place);
+}
+
+export function isRaftPlace(place: unknown): place is RaftPlace {
+  return typeof place === 'object' && place !== null && (place as RaftPlace).raft === true
+    && typeof (place as RaftPlace).x === 'number' && typeof (place as RaftPlace).y === 'number';
 }
 
 export function inBounds(doc: Expedition, x: number, y: number): boolean {

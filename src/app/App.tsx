@@ -59,10 +59,13 @@ export function App() {
           />
           <GearPanel
             doc={doc}
+            height={height}
             onEquip={id => apply({ type: 'equip', id })}
             onTake={id => apply({ type: 'take', id })}
             onDrop={id => apply({ type: 'drop', id })}
             onStash={() => apply({ type: 'stash' })}
+            onLaunch={() => apply({ type: 'launch' })}
+            onBeach={() => apply({ type: 'beach' })}
           />
           <ArchivePanel doc={doc} onReset={() => apply({ type: 'reset' })} />
         </aside>

@@ -1,6 +1,7 @@
 import type { Expedition } from '../../../shared/types';
 import { campNames, lostNames } from '../model/records';
 import { summary } from '../lib/storage';
+import { lintelWhereabouts } from '../../gear/lib/raft';
 
 interface Props {
   doc: Expedition;
@@ -25,6 +26,7 @@ export function ArchivePanel({ doc, onReset }: Props) {
           </li>
         ))}
       </ul>
+      <p className="hint">石门楣去向（与地图筏位、背囊负重同源）：{lintelWhereabouts(doc)}</p>
       <p className="hint">营地：{camp.join('、') || '空'}。流失：{lost.join('、') || '无'}。</p>
       <button type="button" className="ghost" onClick={onReset}>重开探险</button>
     </section>

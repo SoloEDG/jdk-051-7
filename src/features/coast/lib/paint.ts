@@ -1,4 +1,4 @@
-import { isPoint, keyOf } from '../../../shared/geometry';
+import { isPoint, isRaftPlace, keyOf } from '../../../shared/geometry';
 import type { Cell, Expedition, Kind, Point } from '../../../shared/types';
 import { isWet } from './flood';
 
@@ -41,6 +41,31 @@ function relicMark(ctx: CanvasRenderingContext2D, at: Point, spark: number): voi
   ctx.beginPath();
   ctx.arc(cx, cy - 4, 4.5, 0, Math.PI * 2);
   ctx.fill();
+}
+
+function raftMark(ctx: CanvasRenderingContext2D, at: Point, wet: boolean): void {
+  const x = at.x * TILE;
+  const y = at.y * TILE;
+  ctx.fillStyle = '#8a5a30';
+  ctx.fillRect(x + 6, y + 8, TILE - 12, TILE - 16);
+  ctx.strokeStyle = '#5c3a1e';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x + 6, y + 8, TILE - 12, TILE - 16);
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 1; i < 3; i += 1) {
+    ctx.moveTo(x + 6, y + 8 + ((TILE - 16) / 3) * i);
+    ctx.lineTo(x + TILE - 6, y + 8 + ((TILE - 16) / 3) * i);
+  }
+  ctx.stroke();
+  // 压在筏上的石门楣
+  ctx.fillStyle = '#5c4a42';
+  ctx.fillRect(x + 12, y + 16, TILE - 24, 10);
+  ctx.fillStyle = '#e8a04a';
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(wet ? '筏·漂' : '筏·搁', x + TILE / 2, y + TILE - 8);
+  ctx.textAlign = 'left';
 }
 
 export function paintCoast(
@@ -87,6 +112,13 @@ export function paintCoast(
     const cell = doc.cells.find(item => item.x === place.x && item.y === place.y);
     if (!cell?.revealed) continue;
     relicMark(ctx, place, spark);
+  }
+  for (const relic of doc.relics) {
+    if (!isRaftPlace(relic.place)) continue;
+    const place = relic.place;
+    const cell = doc.cells.find(item => item.x === place.x && item.y === place.y);
+    if (!cell?.revealed) continue;
+    raftMark(ctx, { x: place.x, y: place.y }, wetKeys.has(keyOf(place.x, place.y)));
   }
   const px = doc.player.x * TILE + TILE / 2;
   const py = doc.player.y * TILE + TILE / 2;

@@ -1,6 +1,7 @@
-import { isPoint } from '../../../shared/geometry';
+import { isPoint, isRaftPlace } from '../../../shared/geometry';
 import type { Expedition } from '../../../shared/types';
 import { atCamp, carriedWeight, onGroundRelic, onGroundTool, packCount, packedTools, weightCap } from '../lib/pack';
+import { CRATE_ID, raftOf } from '../lib/raft';
 
 export function startingTools(): Expedition['tools'] {
   return [
@@ -44,7 +45,10 @@ export function dropItem(doc: Expedition, id: string): Expedition {
   return {
     ...doc,
     equipped: doc.equipped === id ? null : doc.equipped,
-    relics: doc.relics.map(item => (item.id === id && item.place === 'pack' ? { ...item, place: at } : item)),
+    // 筏上的门楣只能经“筏改回背囊”沉落，放下按钮不处理筏位。
+    relics: doc.relics.map(item =>
+      item.id === id && item.place === 'pack' ? { ...item, place: at } : item,
+    ),
     tools: doc.tools.map(item => (item.id === id && item.place === 'pack' ? { ...item, place: at } : item)),
   };
 }
@@ -63,13 +67,19 @@ export function stashAtCamp(doc: Expedition): { doc: Expedition; error: string }
 }
 
 export function washAway(doc: Expedition, flooded: (x: number, y: number) => boolean): Expedition {
+  const raft = raftOf(doc);
   return {
     ...doc,
     relics: doc.relics.map(relic => {
+      if (isRaftPlace(relic.place)) return relic;
       if (!isPoint(relic.place)) return relic;
       return flooded(relic.place.x, relic.place.y) ? { ...relic, place: 'lost' } : relic;
     }),
     tools: doc.tools.map(tool => {
+      // 当筏的箱子随筏浮着，不按地面工具冲回营地、也不掉刃口。
+      if (raft && tool.id === CRATE_ID && isPoint(tool.place) && tool.place.x === raft.x && tool.place.y === raft.y) {
+        return tool;
+      }
       if (!isPoint(tool.place) || !flooded(tool.place.x, tool.place.y)) return tool;
       return { ...tool, place: 'camp', durability: Math.max(0, tool.durability - 2) };
     }),

@@ -6,11 +6,11 @@ import {
   paintShown,
   revealAround,
   stepTo,
-  wouldFloodPlayer,
 } from '../features/coast';
 import { nextTick, tideHeight } from '../features/tide';
 import { cutSilt, fillChannel, probeAt } from '../features/survey';
 import { dropItem, equipTool, stashAtCamp, startingTools, takeItem, washAway } from '../features/gear';
+import { beachRaft, launchRaft, raftOf } from '../features/gear/lib/raft';
 import { nextUnlock, persist, recordFind, restore, startingRelics, wallFixes, wipe } from '../features/archive';
 import { clone } from '../shared/geometry';
 import { pushLog } from '../shared/document';
@@ -39,7 +39,9 @@ function fresh(): Expedition {
 export function useExpedition() {
   const [doc, setDoc] = useState<Expedition>(() => restore() ?? fresh());
   const height = useMemo(() => tideHeight(doc.tick), [doc.tick]);
-  const waitBlock = wouldFloodPlayer(doc, tideHeight(doc.tick + 1))
+  const raft = raftOf(doc);
+  const onRaft = raft !== null && raft.x === doc.player.x && raft.y === doc.player.y;
+  const waitBlock = !onRaft && isWet(doc, doc.player.x, doc.player.y, tideHeight(doc.tick + 1))
     ? '下一拍会淹没站位，先撤到高处。'
     : '';
 
@@ -119,9 +121,25 @@ export function useExpedition() {
       commit(dropItem(doc, command.id), '放到脚下。');
       return;
     }
+    if (command.type === 'launch') {
+      const result = launchRaft(doc);
+      commit(
+        result.error ? pushLog(doc, result.error) : pushLog(result.doc, '板条箱翻成筏，门楣压上筏；箱子不再给背囊加负重。'),
+      );
+      return;
+    }
+    if (command.type === 'beach') {
+      const result = beachRaft(doc, height, (x, y) => isWet(doc, x, y, height));
+      commit(
+        result.error
+          ? pushLog(doc, result.error)
+          : pushLog(result.doc, `筏收回背囊，重新提供负重。${result.warning}`),
+      );
+      return;
+    }
     const result = stashAtCamp(doc);
     commit(result.error ? pushLog(doc, result.error) : pushLog(result.doc, '货物进了营地。'));
-  }, [commit, doc, height, waitBlock]);
+  }, [commit, doc, height, waitBlock, onRaft]);
 
   return { doc: clone(doc), height, waitBlock, apply };
 }

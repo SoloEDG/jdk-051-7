@@ -11,7 +11,14 @@ export type Kind =
 
 export type Point = { x: number; y: number };
 
-export type RelicPlace = Point | 'pack' | 'camp' | 'lost';
+/** 板条箱翻过来当筏：门楣压在筏上的那一格，同时也是地图上筏的位置。 */
+export interface RaftPlace {
+  raft: true;
+  x: number;
+  y: number;
+}
+
+export type RelicPlace = Point | RaftPlace | 'pack' | 'camp' | 'lost';
 export type ToolPlace = Point | 'pack' | 'camp';
 
 export interface Cell {
